@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>求职沟通 Agent</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module">
+      import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
+      window.pdfjsLib = pdfjsLib;
+    </script>
+    <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="workspace">
+        <div class="panel input-panel">
+          <div class="brand-row">
+            <div>
+              <p class="eyebrow">Job Greeting Agent</p>
+              <h1>求职沟通话术 Agent</h1>
+            </div>
+            <button class="ghost-button" id="loadExample" type="button">填入示例</button>
+          </div>
+
+          <div class="field-grid three-col">
+            <label class="field">
+              <span>目标平台</span>
+              <select id="platform">
+                <option value="boss">Boss 直聘</option>
+                <option value="liepin">猎聘</option>
+                <option value="linkedin-cn">LinkedIn 中文</option>
+                <option value="linkedin-en">LinkedIn 英文</option>
+                <option value="referral">内推私聊</option>
+                <option value="email">邮件投递</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>沟通语气</span>
+              <select id="tone">
+                <option value="natural">自然亲和</option>
+                <option value="concise">简洁直接</option>
+                <option value="formal">专业正式</option>
+                <option value="confident">高匹配自信</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>字数长度</span>
+              <select id="length">
+                <option value="80-120">80-120 字</option>
+                <option value="120-180" selected>120-180 字</option>
+                <option value="180-260">180-260 字</option>
+                <option value="260-350">260-350 字</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="field-grid three-col profile-grid">
+            <label class="field">
+              <span>学校</span>
+              <input id="school" type="text" placeholder="如：XX大学" />
+            </label>
+
+            <label class="field">
+              <span>专业</span>
+              <input id="major" type="text" placeholder="如：市场营销" />
+            </label>
+
+            <label class="field">
+              <span>毕业届别</span>
+              <select id="gradYear">
+                <option value="2025届">2025届</option>
+                <option value="2026届">2026届</option>
+                <option value="2027届" selected>2027届</option>
+                <option value="2028届">2028届</option>
+                <option value="2029届">2029届</option>
+                <option value="2030届">2030届</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="field-grid three-col profile-grid">
+            <label class="field">
+              <span>最早到岗</span>
+              <input id="startDate" type="text" placeholder="如：6月中旬" />
+            </label>
+
+            <label class="field">
+              <span>每周到岗</span>
+              <select id="daysPerWeek">
+                <option value="3">每周 3 天</option>
+                <option value="4">每周 4 天</option>
+                <option value="5" selected>每周 5 天</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>实习周期</span>
+              <select id="duration">
+                <option value="3个月">3 个月</option>
+                <option value="6个月" selected>6 个月</option>
+                <option value="6个月以上">6 个月以上</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field resume-field">
+            <span>我的简历</span>
+            <div class="file-row">
+              <label class="file-button">
+                上传简历文件
+                <input id="resumeFile" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" />
+              </label>
+              <p class="file-status" id="fileStatus">支持 PDF / DOCX / TXT / MD，也可以直接粘贴文本</p>
+            </div>
+            <textarea id="resume" placeholder="粘贴你的简历、项目经历或个人介绍"></textarea>
+          </label>
+
+          <label class="field jd-field">
+            <span>目标岗位 JD</span>
+            <div class="file-row">
+              <label class="file-button">
+                上传 JD 截图
+                <input id="jdImage" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" />
+              </label>
+              <p class="file-status" id="jdImageStatus">支持 PNG / JPG / WEBP，也可以直接粘贴文本</p>
+            </div>
+            <textarea id="jd" placeholder="粘贴目标岗位职责、任职要求或招聘信息"></textarea>
+          </label>
+
+          <div class="action-row">
+            <button class="primary-button" id="generate" type="button">生成打招呼语</button>
+            <button class="secondary-button" id="clear" type="button">清空</button>
+          </div>
+        </div>
+
+        <div class="panel result-panel">
+          <div class="result-header">
+            <div>
+              <p class="eyebrow">Output</p>
+              <h2>生成结果</h2>
+            </div>
+            <span class="status-pill" id="status">等待输入</span>
+          </div>
+
+          <div class="insight-strip" id="insights">
+            <div>
+              <span class="metric-label">匹配亮点</span>
+              <strong>未分析</strong>
+            </div>
+            <div>
+              <span class="metric-label">平台风格</span>
+              <strong>未选择</strong>
+            </div>
+            <div>
+              <span class="metric-label">风险检查</span>
+              <strong>未检查</strong>
+            </div>
+          </div>
+
+          <div class="empty-state" id="emptyState">
+            <h3>先放入一份简历和一个 JD</h3>
+            <p>Agent 会先提取匹配点，再生成 3 条适合当前平台的开场白。面试官也可以直接点“填入示例”快速体验。</p>
+          </div>
+
+          <div class="output-list" id="outputs"></div>
+        </div>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
